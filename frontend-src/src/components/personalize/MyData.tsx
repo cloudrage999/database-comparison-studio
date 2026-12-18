@@ -5,7 +5,7 @@ import { usePersonalize } from '@/store/personalize'
 import { saveBlob } from '@/features/workspace/importItem'
 import { MY_DATA } from '@/app/registry'
 
-const FORMAT = 'appbase-mydata'
+const FORMAT = 'dbcompare-mydata'
 
 /** Personal backup you keep on your own computer: your personal settings, plus whatever the product registered as yours
  *  (app/registry.ts, registerMyData). Never a password. The server is backed up too; this is the "I want my own copy"

@@ -1,13 +1,13 @@
 // The ONE file a product edits to become itself: its name, its mark, and the tabs it adds to the platform's own
 // (Home, Team Workspace, Monitoring, Configuration, Admin Panel, Logs). Everything else in the shell reads from here.
 import type { ComponentType } from 'react'
-import { Boxes, type LucideIcon } from 'lucide-react'
+import { GitCompareArrows, type LucideIcon } from 'lucide-react'
 
 export const PRODUCT = {
   /** Shown in the sidebar, the top bar, the sign-in page and the browser tab. `accent` is the coloured part. */
-  name: 'App', accent: 'Base',
-  tagline: 'The platform every product starts from',
-  icon: Boxes as LucideIcon,
+  name: 'DB', accent: 'Compare',
+  tagline: 'Compare databases, keep the differences, build queries visually',
+  icon: GitCompareArrows as LucideIcon,
 }
 
 export interface ProductTab {

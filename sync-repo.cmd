@@ -5,7 +5,7 @@ setlocal
 cd /d "%~dp0"
 rem first run in a new folder: start an empty repository the bundle fills
 if not exist ".git" git init -q
-set "B=.sync\app-base.bundle"
+set "B=.sync\db-compare.bundle"
 
 if not exist "%B%" (
   echo Nothing new to load: the repository is already up to date.
@@ -24,7 +24,7 @@ git log --oneline -3
 
 :cleanup
 rem one-time: files the earlier sync setup left next to this folder
-for %%F in ("..\app-base.bundle" "..\sync-repo.cmd" "..\sync-repo.ps1" "..\app-base.branch") do if exist %%F del /q %%F
+for %%F in ("..\db-compare.bundle" "..\sync-repo.cmd" "..\sync-repo.ps1" "..\db-compare.branch") do if exist %%F del /q %%F
 echo.
 for /f %%N in ('git status --porcelain ^| find /c /v ""') do echo Uncommitted changes: %%N
 echo.

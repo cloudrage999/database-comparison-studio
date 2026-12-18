@@ -102,7 +102,7 @@ const TABS: { id: TabId; label: string; icon: typeof House; adminOnly?: boolean;
   { id: 'admin', label: 'Admin Panel', icon: ShieldCheck, adminOnly: true, letter: 'a' },
   { id: 'logs', label: 'Logs', icon: ScrollText, letter: 'l' },
 ]
-const ACTIVE_KEY = 'appbase.activeTab'
+const ACTIVE_KEY = 'dbcompare.activeTab'
 
 export function AppShell() {
   const role = useAuthStore((s) => s.role)

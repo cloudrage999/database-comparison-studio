@@ -61,7 +61,7 @@ const delay = (v: unknown, d: number) => { const n = Number(v); return Number.is
 const DEFAULTS: Prefs = { cursor: 'system', cursorSize: 44, accent: 'violet', motion: 'full', fx: 'rich', fontUi: 'default', fontHead: 'default', fontNum: 'default', textSize: 100, trail: 'off', quality: 'auto', clickFx: 'on', ambient: 'on', tabDelay: TAB_DELAY_DEFAULT, subTabDelay: SUBTAB_DELAY_DEFAULT, tabOrder: [], blockOrder: {}, folds: {} }
 
 let uid = 'anon'
-const keyOf = () => `appbase.personalize_v1:${uid}`
+const keyOf = () => `dbcompare.personalize_v1:${uid}`
 
 function load(): Prefs {
   try {

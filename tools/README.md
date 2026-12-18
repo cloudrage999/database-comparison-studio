@@ -7,7 +7,7 @@
   `cd tools/loadtest/goload && go build -o /tmp/goload . && /tmp/goload -users 3000 -accounts 200 -seconds 60`
 * `loadtest/workspace_load.py` -- Team Workspace (chat, library, discussions) against the real routers on a
   throw-away PostgreSQL, with the production pool sizes.
-* `dockerhealth/` -- Go exporter of container up / health / restarts for Prometheus (`appbase_container_*`).
+* `dockerhealth/` -- Go exporter of container up / health / restarts for Prometheus (`dbcompare_container_*`).
 * `scorecard.py` -- measured quality gates; writes docs/SCORECARD.md.
 * `check_py311.sh` -- compiles every backend file with Python 3.11 (the image's version).
 

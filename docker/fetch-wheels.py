@@ -26,7 +26,7 @@ import urllib.error, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SYSTEM_BUNDLE = "/etc/ssl/certs/ca-certificates.crt"
-UA = "appbase-fetch-wheels/2"
+UA = "dbcompare-fetch-wheels/2"
 PINNED_PY = (3, 11)
 MANYLINUX = {"manylinux1": (2, 5), "manylinux2010": (2, 12), "manylinux2014": (2, 17)}
 

@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# install-native.sh -- run as root on the OFFLINE Ubuntu server, from the extracted appbase-native_* folder. No Docker, no internet.
+# install-native.sh -- run as root on the OFFLINE Ubuntu server, from the extracted dbcompare-native_* folder. No Docker, no internet.
 # Installs PostgreSQL, Redis, nginx (from the bundled local apt repo), a Python venv (bundled wheels), the Go daemons and systemd units.
 #
 #   sudo ./install-native.sh --host 10.1.2.3            first install, or an UPDATE of an existing install (data and secrets are kept)
-#   options: --dir /opt/appbase     where the application lives (default)
+#   options: --dir /opt/dbcompare     where the application lives (default)
 #            --host IP|NAME           address people use in the browser: goes into the TLS certificate (repeat for several)
 #            --backends N             backend processes (default 1; each is one slot, 8001..800N)
 #            --hubd                   let the Go daemon own the hub sockets (HUBD_URL); default = in-process here (the Docker install uses hubd by default)
 #            --redis-maxmemory 2gb    (default 1gb)
 #            --force                  continue on a different Ubuntu release than the bundle was built for
 #            --dry-run                print what would happen, change nothing
-# After it: https://<host>/ ; logs: journalctl -u 'appbase-*' ; control: systemctl status appbase.target
+# After it: https://<host>/ ; logs: journalctl -u 'dbcompare-*' ; control: systemctl status dbcompare.target
 set -Eeuo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DIR=/opt/appbase; HOSTS=(); NB=1; HUBD=0; RMEM=1gb; FORCE=0; DRY=0
+DIR=/opt/dbcompare; HOSTS=(); NB=1; HUBD=0; RMEM=1gb; FORCE=0; DRY=0
 die()  { echo "!! $*" >&2; exit 1; }
 say()  { printf '\n==> %s\n' "$*"; }
 note() { printf '    %s\n' "$*"; }
@@ -57,10 +57,10 @@ if [ "$DRY" = 0 ]; then
 else echo "    [dry-run] apt-get install $(tr '\n' ' ' < "$HERE/PACKAGES")"; fi
 
 say "System user and folders"
-id appbase >/dev/null 2>&1 || run useradd --system --home "$DIR" --shell /usr/sbin/nologin appbase
-SEC=/etc/appbase/secrets; run install -d -m 0750 -o root -g appbase /etc/appbase "$SEC" /etc/appbase/certs
+id dbcompare >/dev/null 2>&1 || run useradd --system --home "$DIR" --shell /usr/sbin/nologin dbcompare
+SEC=/etc/dbcompare/secrets; run install -d -m 0750 -o root -g dbcompare /etc/dbcompare "$SEC" /etc/dbcompare/certs
 run install -d -m 0755 -o root -g root "$DIR" "$DIR/bin"
-run install -d -m 0750 -o appbase -g appbase "$DIR/data"
+run install -d -m 0750 -o dbcompare -g dbcompare "$DIR/data"
 
 say "Application files and Python environment"
 if [ "$DRY" = 0 ]; then
@@ -83,7 +83,7 @@ mk() { # mk NAME GENERATOR...
     local f="$SEC/$1"; shift
     if [ -s "$f" ]; then note "$(basename "$f"): kept"; return; fi
     if [ "$DRY" = 1 ]; then note "[dry-run] would generate $f"; return; fi
-    "$@" > "$f"; chmod 0640 "$f"; chown root:appbase "$f"; note "$(basename "$f"): generated"
+    "$@" > "$f"; chmod 0640 "$f"; chown root:dbcompare "$f"; note "$(basename "$f"): generated"
 }
 hex()    { openssl rand -hex 32; }
 fernet() { openssl rand -base64 32 | tr '+/' '-_'; }
@@ -97,22 +97,22 @@ if [ "$DRY" = 0 ]; then
     sudo -u postgres pg_isready -q || die "PostgreSQL does not answer: systemctl status postgresql"
     PGPW="$(cat "$SEC/postgres_password")"
     sudo -u postgres psql -qAtc "ALTER USER postgres PASSWORD '$PGPW'" >/dev/null
-    sudo -u postgres psql -qAtc "SELECT 1 FROM pg_database WHERE datname='app_db'" | grep -q 1 || sudo -u postgres createdb app_db
-    note "database app_db ready (listens on localhost only)"
+    sudo -u postgres psql -qAtc "SELECT 1 FROM pg_database WHERE datname='dbcompare_db'" | grep -q 1 || sudo -u postgres createdb dbcompare_db
+    note "database dbcompare_db ready (listens on localhost only)"
 fi
 
 say "Redis (password, noeviction, localhost only)"
 if [ "$DRY" = 0 ]; then
     RC=/etc/redis/redis.conf; RPW="$(cat "$SEC/redis_password")"
-    sed -i '/^# >>> appbase/,/^# <<< appbase/d' "$RC"
+    sed -i '/^# >>> dbcompare/,/^# <<< dbcompare/d' "$RC"
     cat >> "$RC" <<RCONF
-# >>> appbase (managed block; later directives win)
+# >>> dbcompare (managed block; later directives win)
 bind 127.0.0.1 -::1
 protected-mode yes
 requirepass $RPW
 maxmemory $RMEM
 maxmemory-policy noeviction
-# <<< appbase
+# <<< dbcompare
 RCONF
     systemctl enable redis-server >/dev/null 2>&1 || true; systemctl restart redis-server
     for i in $(seq 1 20); do REDISCLI_AUTH="$RPW" redis-cli ping 2>/dev/null | grep -q PONG && break; sleep 1; done
@@ -121,10 +121,10 @@ fi
 
 say "Service settings"
 BACKENDS=$(seq 1 "$NB" | tr '\n' ',' | sed 's/,$//')
-ENVF=/etc/appbase/backend.env
+ENVF=/etc/dbcompare/backend.env
 if [ "$DRY" = 0 ]; then
 cat > "$ENVF" <<ENV
-DATABASE_URL=postgresql+asyncpg://postgres@127.0.0.1:5432/app_db
+DATABASE_URL=postgresql+asyncpg://postgres@127.0.0.1:5432/dbcompare_db
 POSTGRES_PASSWORD_FILE=$SEC/postgres_password
 REDIS_URL=redis://127.0.0.1:6379/0
 REDIS_PASSWORD_FILE=$SEC/redis_password
@@ -147,7 +147,7 @@ HUBD_URL=$([ "$HUBD" = 1 ] && echo http://127.0.0.1:9300)
 RESPD_MIN_BATCH=16
 PLACEMENT_SLOTS=$BACKENDS
 ENV
-chmod 0640 "$ENVF"; chown root:appbase "$ENVF"
+chmod 0640 "$ENVF"; chown root:dbcompare "$ENVF"
 fi
 
 say "Database schema (migrations)"
@@ -157,15 +157,15 @@ fi
 
 say "systemd units"
 if [ "$DRY" = 0 ]; then
-cat > /etc/systemd/system/appbase-backend@.service <<UNIT
+cat > /etc/systemd/system/dbcompare-backend@.service <<UNIT
 [Unit]
-Description=App Base backend slot %i
-After=network.target postgresql.service redis-server.service appbase-respd.service
-Wants=postgresql.service redis-server.service appbase-respd.service
-PartOf=appbase.target
+Description=DB Compare backend slot %i
+After=network.target postgresql.service redis-server.service dbcompare-respd.service
+Wants=postgresql.service redis-server.service dbcompare-respd.service
+PartOf=dbcompare.target
 [Service]
-User=appbase
-Group=appbase
+User=dbcompare
+Group=dbcompare
 WorkingDirectory=$DIR/app
 EnvironmentFile=$ENVF
 Environment=BACKEND_SLOT=%i
@@ -179,16 +179,16 @@ ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
 [Install]
-WantedBy=appbase.target
+WantedBy=dbcompare.target
 UNIT
-cat > /etc/systemd/system/appbase-respd.service <<UNIT
+cat > /etc/systemd/system/dbcompare-respd.service <<UNIT
 [Unit]
-Description=App Base respd (response applier)
+Description=DB Compare respd (response applier)
 After=redis-server.service
 Wants=redis-server.service
-PartOf=appbase.target
+PartOf=dbcompare.target
 [Service]
-User=appbase
+User=dbcompare
 Environment=REDIS_ADDR=127.0.0.1:6379 REDIS_PASSWORD_FILE=$SEC/redis_password RESPD_LISTEN=127.0.0.1:7070 GOMAXPROCS=2
 ExecStart=$DIR/bin/respd
 Restart=always
@@ -197,16 +197,16 @@ NoNewPrivileges=true
 ProtectSystem=strict
 PrivateTmp=true
 [Install]
-WantedBy=appbase.target
+WantedBy=dbcompare.target
 UNIT
-cat > /etc/systemd/system/appbase-hubd.service <<UNIT
+cat > /etc/systemd/system/dbcompare-hubd.service <<UNIT
 [Unit]
-Description=App Base hubd (MMTP hub sockets)
-After=appbase-respd.service
-Wants=appbase-respd.service
-PartOf=appbase.target
+Description=DB Compare hubd (MMTP hub sockets)
+After=dbcompare-respd.service
+Wants=dbcompare-respd.service
+PartOf=dbcompare.target
 [Service]
-User=appbase
+User=dbcompare
 Environment=HUBD_LISTEN=127.0.0.1:9300 HUBD_TOKEN_FILE=$SEC/hubd_token HUBD_RING=200000 GOMAXPROCS=2 RESPD_ADDR=127.0.0.1:7070
 ExecStart=$DIR/bin/hubd
 Restart=always
@@ -215,11 +215,11 @@ NoNewPrivileges=true
 ProtectSystem=strict
 PrivateTmp=true
 [Install]
-WantedBy=appbase.target
+WantedBy=dbcompare.target
 UNIT
-cat > /etc/systemd/system/appbase.target <<UNIT
+cat > /etc/systemd/system/dbcompare.target <<UNIT
 [Unit]
-Description=App Base
+Description=DB Compare
 Wants=postgresql.service redis-server.service nginx.service
 [Install]
 WantedBy=multi-user.target
@@ -229,20 +229,20 @@ fi
 
 say "nginx (TLS on 443, same routing as the Docker setup)"
 if [ "$DRY" = 0 ]; then
-    CD=/etc/appbase/certs
+    CD=/etc/dbcompare/certs
     if [ ! -s "$CD/server.crt" ]; then
         T="$(mktemp -d)"; cp -a "$HERE/conf/generate_certs.sh" "$T/"; mkdir -p "$T/certs"
         ( cd "$T" && ./generate_certs.sh "${HOSTS[@]}" >/dev/null ) || die "certificate generation failed"
-        cp "$T"/certs/*.crt "$T"/certs/*.key "$CD/"; rm -rf "$T"; chmod 0640 "$CD"/*.key; chown -R root:appbase "$CD"
+        cp "$T"/certs/*.crt "$T"/certs/*.key "$CD/"; rm -rf "$T"; chmod 0640 "$CD"/*.key; chown -R root:dbcompare "$CD"
         note "self-signed certificate for: ${HOSTS[*]} -> import $CD/ca.crt into browsers to get a clean padlock"
     else note "certificate kept"; fi
-    CONF=/etc/nginx/conf.d/appbase.conf
+    CONF=/etc/nginx/conf.d/dbcompare.conf
     python3 - "$HERE/conf/nginx.conf" "$NB" > "$CONF" <<'PY'
 import re, sys
 s = open(sys.argv[1]).read(); nb = int(sys.argv[2])
 s = re.sub(r"backend_(\d):8000", lambda m: "127.0.0.1:800%d" % min(int(m.group(1)), nb), s)
 s = s.replace("http://akhq:8080", "http://127.0.0.1:8080").replace("http://10.250.78.3:3000", "http://127.0.0.1:3000")
-s = s.replace("/etc/nginx/certs/", "/etc/appbase/certs/")
+s = s.replace("/etc/nginx/certs/", "/etc/dbcompare/certs/")
 print(s)
 PY
     # Ubuntu's nginx.conf already switches some of these on at http level; a second copy is an [emerg]
@@ -256,17 +256,17 @@ fi
 
 say "Starting"
 if [ "$DRY" = 0 ]; then
-    for i in $(seq 1 "$NB"); do systemctl enable "appbase-backend@$i" >/dev/null 2>&1; done
-    systemctl enable appbase-respd appbase.target >/dev/null 2>&1
-    [ "$HUBD" = 1 ] && systemctl enable appbase-hubd >/dev/null 2>&1 || { systemctl disable --now appbase-hubd >/dev/null 2>&1 || true; }
-    systemctl restart appbase-respd; [ "$HUBD" = 1 ] && systemctl restart appbase-hubd
-    for i in $(seq 1 "$NB"); do systemctl restart "appbase-backend@$i"; done
+    for i in $(seq 1 "$NB"); do systemctl enable "dbcompare-backend@$i" >/dev/null 2>&1; done
+    systemctl enable dbcompare-respd dbcompare.target >/dev/null 2>&1
+    [ "$HUBD" = 1 ] && systemctl enable dbcompare-hubd >/dev/null 2>&1 || { systemctl disable --now dbcompare-hubd >/dev/null 2>&1 || true; }
+    systemctl restart dbcompare-respd; [ "$HUBD" = 1 ] && systemctl restart dbcompare-hubd
+    for i in $(seq 1 "$NB"); do systemctl restart "dbcompare-backend@$i"; done
     systemctl enable nginx >/dev/null 2>&1; systemctl restart nginx
     ok=0; for t in $(seq 1 60); do curl -fsS http://127.0.0.1:8001/health >/dev/null 2>&1 && { ok=1; break; }; sleep 1; done
-    [ "$ok" = 1 ] || { journalctl -u appbase-backend@1 -n 40 --no-pager >&2; die "backend 1 did not become healthy (log above)"; }
+    [ "$ok" = 1 ] || { journalctl -u dbcompare-backend@1 -n 40 --no-pager >&2; die "backend 1 did not become healthy (log above)"; }
     curl -fskS https://127.0.0.1/health >/dev/null && note "https answers" || note "!! nginx did not answer on https: systemctl status nginx"
 fi
 say "Done. Open https://${HOSTS[0]}/   (kept for rollback: $DIR/app.old)"
-echo "    logs:    journalctl -u 'appbase-*' -f        status: systemctl status 'appbase-*' --no-pager"
-echo "    restart: systemctl restart appbase-backend@1 nginx"
+echo "    logs:    journalctl -u 'dbcompare-*' -f        status: systemctl status 'dbcompare-*' --no-pager"
+echo "    restart: systemctl restart dbcompare-backend@1 nginx"
 echo "    Redpanda/Kafka, Grafana and AKHQ are not part of the native kit: Kafka archiving is off (KAFKA_ARCHIVER_PROCESS=0)."

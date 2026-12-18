@@ -3,9 +3,9 @@ import { idbDelete } from './idb'
 // What this browser keeps between page loads (the open tab, drafts a product saves). It belongs to whoever signed in
 // last: when a DIFFERENT person signs in on this browser it is wiped first, so one person's drafts never show up for
 // the next. Products add their own keys with registerWorkingState().
-const SESSION_KEYS = new Set<string>(['appbase.activeTab'])
+const SESSION_KEYS = new Set<string>(['dbcompare.activeTab'])
 const IDB_KEYS = new Set<string>()
-const OWNER_KEY = 'appbase.workingStateOwner'
+const OWNER_KEY = 'dbcompare.workingStateOwner'
 
 export function registerWorkingState(sessionKeys: string[] = [], idbKeys: string[] = []) {
   sessionKeys.forEach((k) => SESSION_KEYS.add(k))

@@ -56,7 +56,7 @@ export async function authedBlob(path: string): Promise<Blob> {
 export const fmtBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`)
 
 // The group the library shows first when no group is picked ("All my groups"): the one something was last shared to.
-const LIB_KEY = 'appbase.libraryGroup'
+const LIB_KEY = 'dbcompare.libraryGroup'
 export function rememberLibraryGroup(gid: number | null | undefined): void {
   try { if (gid != null) localStorage.setItem(LIB_KEY, String(gid)) } catch { /* storage unavailable: the first group is shown */ }
 }

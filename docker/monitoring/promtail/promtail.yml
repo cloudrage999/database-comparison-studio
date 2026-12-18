@@ -1,4 +1,4 @@
-# Ships the appbase containers' logs to Loki. Container names come from the read-only Docker API proxy (dockerproxy):
+# Ships the dbcompare containers' logs to Loki. Container names come from the read-only Docker API proxy (dockerproxy):
 # the raw Docker socket is never mounted here.
 server:
   http_listen_port: 9080
@@ -11,13 +11,13 @@ clients:
     batchwait: 1s
     batchsize: 1048576
 scrape_configs:
-  - job_name: appbase
+  - job_name: dbcompare
     docker_sd_configs:
       - host: tcp://dockerproxy:2375
         refresh_interval: 15s
         filters:
           - name: label
-            values: ["com.docker.compose.project=appbase"]
+            values: ["com.docker.compose.project=dbcompare"]
     relabel_configs:
       - source_labels: ['__meta_docker_container_name']
         regex: '/(.*)'
@@ -27,7 +27,7 @@ scrape_configs:
       - source_labels: ['__meta_docker_container_log_stream']
         target_label: stream
       - target_label: project
-        replacement: appbase
+        replacement: dbcompare
     pipeline_stages:
       # Python tracebacks and Go panics stay one entry, not one entry per line
       - multiline:

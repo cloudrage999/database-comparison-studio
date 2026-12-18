@@ -1,3 +1,3 @@
-module appbase/dockerhealth
+module dbcompare/dockerhealth
 
 go 1.22

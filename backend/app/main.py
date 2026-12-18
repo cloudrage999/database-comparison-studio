@@ -61,7 +61,7 @@ except Exception:  # pragma: no cover
     from fastapi.responses import JSONResponse as _DefaultResponse
 app = FastAPI(
     default_response_class=_DefaultResponse,
-    title=os.getenv("APP_TITLE", "App Base"),
+    title=os.getenv("APP_TITLE", "DB Compare"),
     docs_url="/docs" if _DOCS_ENABLED else None,
     redoc_url="/redoc" if _DOCS_ENABLED else None,
     openapi_url="/openapi.json" if _DOCS_ENABLED else None,
@@ -334,31 +334,31 @@ async def health_details(current_user: dict = Depends(require_admin)):
 from prometheus_client import CONTENT_TYPE_LATEST, REGISTRY, Counter, generate_latest  # noqa: E402
 from prometheus_client.core import CounterMetricFamily, GaugeMetricFamily  # noqa: E402
 
-LOGIN_RESULTS = Counter("appbase_login_total", "Login attempts by outcome", ["outcome"])
+LOGIN_RESULTS = Counter("dbcompare_login_total", "Login attempts by outcome", ["outcome"])
 
 
 class _AppCollector:
     def collect(self):
         try:
             import placement as _pl
-            info = GaugeMetricFamily("appbase_backend_info", "Backend identity", labels=["instance", "slot"])
+            info = GaugeMetricFamily("dbcompare_backend_info", "Backend identity", labels=["instance", "slot"])
             info.add_metric([str(INSTANCE_ID), str(_pl.my_slot() or 0)], 1); yield info
-            g = GaugeMetricFamily("appbase_ws_connections", "Open browser WebSockets on this backend")
+            g = GaugeMetricFamily("dbcompare_ws_connections", "Open browser WebSockets on this backend")
             g.add_metric([], sum(len(v) for v in websocket_manager.connections.values())); yield g
-            g = GaugeMetricFamily("appbase_ws_users", "Users with at least one WebSocket on this backend")
+            g = GaugeMetricFamily("dbcompare_ws_users", "Users with at least one WebSocket on this backend")
             g.add_metric([], len(websocket_manager.connections)); yield g
-            c = CounterMetricFamily("appbase_ws_dropped_messages", "WebSocket frames shed because a browser was too slow")
+            c = CounterMetricFamily("dbcompare_ws_dropped_messages", "WebSocket frames shed because a browser was too slow")
             c.add_metric([], websocket_manager.dropped_total); yield c
             lag = _loop_lag_stats()
-            g = GaugeMetricFamily("appbase_event_loop_lag_ms", "Event-loop scheduling lag", labels=["stat"])
+            g = GaugeMetricFamily("dbcompare_event_loop_lag_ms", "Event-loop scheduling lag", labels=["stat"])
             g.add_metric(["p99"], lag.get("p99_ms", 0.0)); g.add_metric(["max"], lag.get("max_ms", 0.0)); yield g
             cs = shared_cache.stats()
-            cc = CounterMetricFamily("appbase_cache", "Shared read-through cache events", labels=["event"])
+            cc = CounterMetricFamily("dbcompare_cache", "Shared read-through cache events", labels=["event"])
             for ev, k in (("hit_l1", "l1_hits"), ("hit_l2", "l2_hits"), ("miss", "misses"), ("stale_served", "stale_served"), ("waited_for_peer", "waited_for_peer")):
                 cc.add_metric([ev], cs[k])
             yield cc
             try:
-                g = GaugeMetricFamily("appbase_db_pool_checked_out", "Postgres connections in use by this backend")
+                g = GaugeMetricFamily("dbcompare_db_pool_checked_out", "Postgres connections in use by this backend")
                 g.add_metric([], database.engine.pool.checkedout()); yield g
             except Exception:
                 logger.debug("suppressed error in %s", __name__, exc_info=True)

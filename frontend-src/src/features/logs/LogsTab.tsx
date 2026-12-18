@@ -49,13 +49,13 @@ export function LogsTab() {
   const role = useAuthStore((s) => s.role)
   const isAdmin = role === 'admin'
 
-  const [severity, setSeverity] = usePersistedState('appbase.logs.severity', '')
-  const [eventType, setEventType] = usePersistedState('appbase.logs.eventType', '')
-  const [userIdFilter, setUserIdFilter] = usePersistedState('appbase.logs.userId', '')
-  const [offset, setOffset] = usePersistedState('appbase.logs.offset', 0)
-  const [pageSizeRaw, setPageSize] = usePersistedState<number>('appbase.logs.pageSize', DEFAULT_PAGE_SIZE)
+  const [severity, setSeverity] = usePersistedState('dbcompare.logs.severity', '')
+  const [eventType, setEventType] = usePersistedState('dbcompare.logs.eventType', '')
+  const [userIdFilter, setUserIdFilter] = usePersistedState('dbcompare.logs.userId', '')
+  const [offset, setOffset] = usePersistedState('dbcompare.logs.offset', 0)
+  const [pageSizeRaw, setPageSize] = usePersistedState<number>('dbcompare.logs.pageSize', DEFAULT_PAGE_SIZE)
   const PAGE_SIZE = PAGE_SIZES.includes(Number(pageSizeRaw)) ? Number(pageSizeRaw) : DEFAULT_PAGE_SIZE
-  const [range, setRange] = usePersistedState('appbase.logs.range', '')
+  const [range, setRange] = usePersistedState('dbcompare.logs.range', '')
   const [text, setText] = useState('')
   const [q, setQ] = useState('')   // the search the query uses: follows the box 300 ms after typing stops
   useEffect(() => { const t = setTimeout(() => setQ(text.trim()), 300); return () => clearTimeout(t) }, [text])

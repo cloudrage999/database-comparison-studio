@@ -18,10 +18,10 @@ import { PRODUCT } from '@/app/product'
 // "Remember me" remembers the USERNAME only. The password used to be stored in clear text in localStorage
 // (anything that can run JS on this origin could read every saved login); the architecture review flagged it,
 // so it is no longer written, and any password saved by an older version is deleted on load.
-const REMEMBER_ME_KEY = 'appbase.rememberMe'
+const REMEMBER_ME_KEY = 'dbcompare.rememberMe'
 // "Remember me on this device": after a real password login the server hands out a one-time, rotating device token (never the
 // password). With it this browser can sign in without typing anything for REMEMBER_DAYS. See backend/app/remember_device.py.
-const DEVICE_KEY = 'appbase.device'
+const DEVICE_KEY = 'dbcompare.device'
 type Device = { username: string; token: string }
 const readDevice = (): Device | null => { try { const d = JSON.parse(localStorage.getItem(DEVICE_KEY) || 'null'); return d?.token && d?.username ? d : null } catch { return null } }
 const saveDevice = (d: Device | null) => { try { if (d) localStorage.setItem(DEVICE_KEY, JSON.stringify(d)); else localStorage.removeItem(DEVICE_KEY) } catch { /* private mode */ } }

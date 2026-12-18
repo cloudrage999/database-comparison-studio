@@ -13,8 +13,8 @@
 #   A) Standalone (CI, or a manual build on a machine WITH internet access,
 #      ahead of an air-gapped deploy -- matches your existing
 #      export-for-offline.sh / import-on-offline.sh workflow):
-#         docker build -t appbase-frontend-build .
-#         docker create --name tmp appbase-frontend-build
+#         docker build -t dbcompare-frontend-build .
+#         docker create --name tmp dbcompare-frontend-build
 #         docker cp tmp:/app/dist ./dist
 #         docker rm tmp
 #      (or just `npm ci && npm run build` directly on that machine --

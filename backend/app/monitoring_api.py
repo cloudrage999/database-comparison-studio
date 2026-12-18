@@ -20,14 +20,14 @@ router = APIRouter()
 PROM = os.getenv("PROMETHEUS_URL", "http://prometheus:9090")
 GRAFANA_PATH = "/grafana/"
 
-# name -> PromQL. Only the product's own containers (named appbase-*) are listed.
-_C = 'name=~"appbase-.*"'
+# name -> PromQL. Only the product's own containers (named dbcompare-*) are listed.
+_C = 'name=~"dbcompare-.*"'
 ADMIN_QUERIES = {
-    "containers_up":      'appbase_container_up',
-    "containers_health":  'appbase_container_health',
-    "containers_restarts": 'appbase_container_restarts',
-    "containers_completed": 'appbase_container_completed',
-    "containers_uptime":  'appbase_container_uptime_seconds',
+    "containers_up":      'dbcompare_container_up',
+    "containers_health":  'dbcompare_container_health',
+    "containers_restarts": 'dbcompare_container_restarts',
+    "containers_completed": 'dbcompare_container_completed',
+    "containers_uptime":  'dbcompare_container_uptime_seconds',
     "container_cpu":      f'sum by (name) (rate(container_cpu_usage_seconds_total{{{_C}}}[1m])) * 100',
     "container_mem":      f'sum by (name) (container_memory_working_set_bytes{{{_C}}})',
     "container_mem_limit": f'sum by (name) (container_spec_memory_limit_bytes{{{_C}}})',
@@ -39,10 +39,10 @@ ADMIN_QUERIES = {
     "host_load1":         'node_load1',
     "host_cores":         'count(node_cpu_seconds_total{mode="idle"})',
     "host_mem_total":     'node_memory_MemTotal_bytes',
-    "loop_lag":           'max by (stat) (appbase_event_loop_lag_ms)',
-    "ws_connections":     'sum(appbase_ws_connections)',
-    "ws_users":           'sum(appbase_ws_users)',
-    "ws_dropped_rate":    'sum(rate(appbase_ws_dropped_messages_total[1m]))',
+    "loop_lag":           'max by (stat) (dbcompare_event_loop_lag_ms)',
+    "ws_connections":     'sum(dbcompare_ws_connections)',
+    "ws_users":           'sum(dbcompare_ws_users)',
+    "ws_dropped_rate":    'sum(rate(dbcompare_ws_dropped_messages_total[1m]))',
     "backend_up":         'up{job="backend"}',
     "redis_mem":          'redis_memory_used_bytes',
     "redis_mem_max":      'redis_memory_max_bytes',
@@ -50,7 +50,7 @@ ADMIN_QUERIES = {
     "redis_clients":      'redis_connected_clients',
     "redis_hit_ratio":    'rate(redis_keyspace_hits_total[1m]) / clamp_min(rate(redis_keyspace_hits_total[1m]) + rate(redis_keyspace_misses_total[1m]), 1)',
     "pg_connections":     'sum(pg_stat_activity_count)',
-    "pg_tps":             'sum(rate(pg_stat_database_xact_commit{datname="app_db"}[1m]))',
+    "pg_tps":             'sum(rate(pg_stat_database_xact_commit{datname="dbcompare_db"}[1m]))',
     "alerts":             'ALERTS{alertstate="firing"}',
 }
 

@@ -98,7 +98,7 @@ function MonitoringViews({ active, sub, setSub }: { active: boolean; sub: MonSub
   const openGrafana = async () => {
     try {
       await apiFetch('/api/monitoring/grafana-session', { method: 'POST' })
-      window.open('/grafana/d/appbase-overview', '_blank')
+      window.open('/grafana/d/dbcompare-overview', '_blank')
     } catch {
       void alertDialog({ type: 'error', title: 'Grafana did not open', message: 'Could not open Grafana (admin only, or the Grafana container is not running).' })
     }
@@ -250,7 +250,7 @@ function MonitoringViews({ active, sub, setSub }: { active: boolean; sub: MonSub
                 const bad = up[n] === 0 || health[n] === 0
                 return (
                   <tr key={n} className="border-b border-border last:border-0">
-                    <td className="py-2 font-mono text-xs">{n.replace(/^appbase-/, '')}</td>
+                    <td className="py-2 font-mono text-xs">{n.replace(/^dbcompare-/, '')}</td>
                     <td className={bad ? 'font-bold text-danger' : health[n] === 2 || completed[n] === 1 ? 'text-success' : ''} title={completed[n] === 1 ? 'A one-shot setup container that ran once and finished successfully. It is not supposed to keep running.' : undefined}>{stateTxt}</td>
                     <td className="tabular-nums">{cpu[cn] === undefined ? '–' : `${cpu[cn].toFixed(0)}%`}{cpuLim[cn] > 0 && cpuLim[cn] < 1000 ? <span className="text-xs text-gray-400"> of {(cpuLim[cn] * 100).toFixed(0)}%</span> : null}</td>
                     <td>
