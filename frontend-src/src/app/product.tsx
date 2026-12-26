@@ -3,10 +3,12 @@
 import type { ComponentType } from 'react'
 import { GitCompareArrows, type LucideIcon } from 'lucide-react'
 
+const dbc = () => import('@/features/dbcompare/DbCompareTab')
+
 export const PRODUCT = {
   /** Shown in the sidebar, the top bar, the sign-in page and the browser tab. `accent` is the coloured part. */
   name: 'DB', accent: 'Compare',
-  tagline: 'Compare databases, keep the differences, build queries visually',
+  tagline: 'Compare database schemas and data, and keep the differences',
   icon: GitCompareArrows as LucideIcon,
 }
 
@@ -26,7 +28,9 @@ export interface ProductTab {
 }
 
 /** The product's own tabs, shown after Home in this order. The base has none. */
-export const PRODUCT_TABS: ProductTab[] = []
+export const PRODUCT_TABS: ProductTab[] = [
+  { id: 'dbcompare', label: 'Database Compare', icon: GitCompareArrows, letter: 'd', load: dbc, component: 'DbCompareTab', wantsActive: true },
+]
 
 /** Optional: the product's own block at the top of Home (its "start here": recent work, favourites, quick actions).
  *  Loaded lazily, like a tab. */

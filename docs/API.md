@@ -14,6 +14,10 @@ The backend is a FastAPI application. Its machine-readable description is served
 - **Body size**: 1 MB by default in nginx, raised per upload route.
 - **WebSockets**: a browser first asks `POST /api/auth/ws-ticket` (or the remote and terminal ticket routes) for a single-use ticket valid 30 seconds and passes it as `?ticket=`.
 
+## The product's routes
+
+Database Compare's routes are under `/api/dbcompare/` (projects, connections, snapshots, schema difference, mappings and versions, runs, differences, reviews, exports, reports, policies). They follow the same conventions; the full list is in `/openapi.json` of a running backend with `ENABLE_API_DOCS=1`. A database problem is answered with 502 and `{"detail", "code", "retryable"}` saying what happened and what to do.
+
 ## WebSockets
 
 | Path | Purpose |
