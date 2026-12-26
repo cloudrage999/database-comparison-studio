@@ -7,11 +7,11 @@ DB Compare keeps its state in five places. Only some of them are authoritative; 
 
 | Data | File in each backup set | Authoritative? | If lost without a backup |
 |---|---|---|---|
-| PostgreSQL (users, groups, configuration, team workspace data, Infrastructure and Remote Access servers, alert rules, audit log, and the tables of the product built on the platform) | `pg-HHMMSS.dump.enc` (pg_dump -Fc, checked with pg_restore -l) | Yes | Everything configured by people is gone |
+| PostgreSQL (users, groups, settings, team workspace data, audit log, and the tables of the product built on the platform) | `pg-HHMMSS.dump.enc` (pg_dump -Fc, checked with pg_restore -l) | Yes | Everything configured by people is gone |
 | Secrets and configuration (`.env`, `docker/secrets/` incl. ENCRYPTION_KEY, certificates, nginx and monitoring config) | `config-HHMMSS.tgz.enc` (the backup passphrase itself is NOT inside) | Yes | Stored credentials in the database cannot be decrypted without ENCRYPTION_KEY |
 | Redis data (sessions, lockout counters, cached settings, short-lived state) | `redis-HHMMSS.rdb.gz.enc` | Partly | Everything in it is rebuildable; without it users sign in again |
 | Grafana (dashboards and users created in the UI) | `grafana-HHMMSS.tgz.enc` | No | Hand-made dashboards; the provisioned ones return |
-| Prometheus history, live remote sessions | not backed up | No (rebuildable) | Metrics history starts again; remote terminals and desktops are reopened |
+| Prometheus history | not backed up | No (rebuildable) | Metrics history starts again |
 | Audit spool (`audit-spool` volume) | not backed up | Normally empty | Holds audit events only while PostgreSQL does not answer; they move into the database (and so into the next backup) as soon as it answers. `GET /api/admin/audit/health` shows how many are waiting |
 | Every set also holds | `MANIFEST` (size and sha256 of each file) and `MANIFEST.hmac` (signed with the passphrase) |  | Detects corruption and tampering |
 
@@ -30,7 +30,7 @@ Every data file is compressed and then encrypted with AES-256-CBC (PBKDF2, 600,0
 | `manual/<date>` | `./manage.sh backup-now` | BACKUP_RETENTION_DAYS |
 | `pre-update/<date>` | Before an update | Newest BACKUP_PRE_UPDATE_KEEP (5) |
 
-When the total exceeds BACKUP_MAX_TOTAL_GB (50) the oldest sets go first; the newest complete set of every kind is never removed, so the limit cannot leave you without a backup. All five BACKUP_* limits are keys in Configuration > System and are read before every run. The update importer also writes `backups/pre-<version>_*.dump` (a verified database dump) and `backups/state-*.tar.gz`.
+When the total exceeds BACKUP_MAX_TOTAL_GB (50) the oldest sets go first; the newest complete set of every kind is never removed, so the limit cannot leave you without a backup. All five BACKUP_* limits are settings in Configuration › Settings (group Backups) and are read before every run. The update importer also writes `backups/pre-<version>_*.dump` (a verified database dump) and `backups/state-*.tar.gz`.
 
 > **Note.** A backup that sits on the same disk as the data is not a disaster-recovery copy. Set up at least one of the three off-server routes below the same day you install.
 
@@ -140,7 +140,7 @@ Check: `backup-now` then `backup-verify` succeed with the new passphrase.
 
 ### 6. `ENCRYPTION_KEY` is lost (but the database is fine)
 
-- Stored credentials (Remote Access and Infrastructure server passwords and keys) cannot be decrypted. Users, groups and workspace data are intact.
+- What `ENCRYPTION_KEY` protected cannot be decrypted: two-step sign-in secrets (those people set up the authenticator app again) secret settings and saved database passwords (enter them again). Users, groups and workspace data are intact.
 - Restore the key from the encrypted secrets archive (`secretsctl.sh restore`) or from a config archive in a backup set.
 - If no copy exists: generate a new key, then have administrators re-enter the server passwords and keys. Never "fix" this by deleting rows.
 
