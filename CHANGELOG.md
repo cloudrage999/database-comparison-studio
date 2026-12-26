@@ -4,6 +4,11 @@ All notable changes to DB Compare. Dates are release dates on `develop`. The for
 
 ## Unreleased
 
+### Added (DB Compare)
+- The Database Compare tab: projects, connections, schema discovery and differences, versioned mappings with normalization, read-only runs by worker processes, difference classes, review, HTML report, CSV and JSON exports. PostgreSQL supported; Oracle experimental.
+- Every PostgreSQL session of a comparison starts with `default_transaction_read_only = on`.
+- `docs/PRODUCT.md`, screenshots, `testkit/e2e/dbcompare_*` suites.
+
 ### Security
 - Remote Access connects to the address the access check vetted, never to the name again: SSH terminals, SFTP, jump hosts and VNC / RDP desktops (RDP with certificate checking on excepted, documented). A DNS answer that changes between check and connection can no longer redirect a session. Kept-open SFTP connections are reused only for the same vetted address.
 - An open remote session whose access cannot be checked (database, DNS or Redis not answering) is no longer treated as allowed: it is closed after `revalidation_grace_s` (default 30 s), with audit events for the failure, the recovery or the closing.

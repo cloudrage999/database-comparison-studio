@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 # Tabs an administrator can hide from one person. Home is always shown (it is where people land); Monitoring, Configuration
 # and the Admin Panel are administrators-only anyway. A product adds its own tab ids to PRODUCT_TABS (the same ids as in
 # frontend-src/src/app/product.tsx).
-PRODUCT_TABS: List[str] = []
+PRODUCT_TABS: List[str] = ["dbcompare"]
 TABS: List[str] = [*PRODUCT_TABS, "team", "logs"]
 
 _DDL = """CREATE TABLE IF NOT EXISTS user_tab_access (

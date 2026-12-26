@@ -127,6 +127,20 @@ from workspace import api as _workspace_api, chat as _ws_chat, library as _ws_li
 
 app.include_router(_monitoring_api.router)      # polled by every open Monitoring tab: matched first
 app.include_router(_remote.ws_router)
+from dbcompare import api as _dbc_api   # the product: Database Compare (dbcompare/)
+from dbcompare.adapters import AdapterError as _DbcAdapterError
+
+
+@app.exception_handler(_DbcAdapterError)
+async def _dbc_adapter_error(request, e: _DbcAdapterError):
+    """A problem with a compared database (a missing privilege, an unreachable listener, a timeout...) is answered in words with
+    what to do, never as a bare HTTP 500."""
+    from fastapi.responses import JSONResponse
+    return JSONResponse(status_code=502, content={"detail": f"{e.message} {e.hint}".strip(), "code": e.code, "retryable": e.retryable},
+                        headers={"X-Error-Code": e.code})
+
+
+app.include_router(_dbc_api.router)
 for _router in (_r_auth.router, _r_admin.router, _r_home.router, _grafana_access.router, _infra_api.router, _remote.router,
                 _remote.admin_router, _workspace_api.router, _ws_library.router, _ws_profile.router, _ws_quota.router, _ws_chat.router):
     app.include_router(_router)
@@ -221,6 +235,13 @@ async def startup():
 
     bg.supervised('audit_cleanup', _periodic_audit_log_cleanup)
     bg.supervised('audit_spool', _audit_spool_replayer)
+    # Database Compare: its tables are created idempotently; a failure only disables the tab until it succeeds. The scheduler
+    # starts comparison workers (separate processes) and resumes runs whose worker was lost.
+    from database import engine as _db_engine
+    from dbcompare import wiring as _dbc_wiring
+    if not await _dbc_wiring.setup(_db_engine, audit_log):
+        bg.supervised('dbcompare_retry', lambda: _dbc_wiring.retry_until_ready(_db_engine, audit_log))
+    bg.supervised('dbcompare_scheduler', lambda: _dbc_wiring.scheduler_loop(_db_engine, audit_log))
 
     # Placement heartbeat: publish this backend's load so sign-in can place new users on the least-loaded live backend.
     import placement as _placement

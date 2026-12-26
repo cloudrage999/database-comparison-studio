@@ -1,110 +1,65 @@
 # DB Compare
 
-The platform the products are built on. It provides everything an internal web application needs around its own features: accounts and secure sign-in, a team workspace, server monitoring and remote access, configuration, an audit log, backups, and an offline installer with updates and rollback. A product adds its own tabs and tables on top.
+Compare two databases, schemas and data, and keep the differences. DB Compare tells you which rows are missing on either side, which changed and in which columns, which keys are duplicated or empty, and lets your team review and accept differences, with a report anyone can read. It only reads: nothing is ever written to a compared database.
 
-Built with FastAPI, React and TypeScript, PostgreSQL, Redis and nginx, and deployed as one Docker Compose stack on a Linux server. Remote Gate, Scenario Lab and Database Comparison Studio are built from it.
+Built on [App Base](docs/ARCHITECTURE.md) (FastAPI, React and TypeScript, PostgreSQL, Redis, nginx; one Docker Compose stack, installed offline).
 
-![Home](docs/images/home.png)
+![Results of a comparison](docs/images/dbc_results.png)
 
-## What it includes
+## What it does
 
-| Area | What you get |
+| | |
 |---|---|
-| Sign-in and security | password policy and history, captcha and escalating lockout, sessions bound to the client IP, optional TOTP two-step sign-in with recovery codes, "remember this device", role changes applied to live sessions |
-| Users and permissions | roles `user` and `admin`, enforced on the server; per-person tab visibility; Team Workspace groups with their own roles (Admin, Maintainer, Tester, Analyst, Viewer) |
-| Team Workspace | groups, chat, a shared library with quotas, discussions, notifications |
-| Monitoring | the backend's own health checks; Prometheus, Alertmanager and Grafana as an optional profile |
-| Infrastructure Center | Linux servers watched over SSH with nothing installed on them: CPU, memory, disk, processes, services, logs, alerts |
-| Remote Access | terminals and files (SSH/SFTP) and Windows or VNC desktops in the browser; per-person, per-server grants with separate rights for files, files into a desktop and the clipboard; network allow-lists enforced on the address actually connected to; sessions closed when access is removed or can no longer be checked |
-| Audit | every change request and every security event recorded with user, IP, time and correlation id; kept on disk when the database does not answer and moved in later; hash-chained so changes are evident; visible per user and to administrators |
-| Operations | offline install and update from one package, rollback, encrypted and verified backups, point-in-time recovery, hot standby, secrets and resource sizing |
+| Connections | source and target per project, marked production / staging / test / development; passwords encrypted and never sent back to a browser; a connection test that says which stage failed and warns when the account can write |
+| Schema | discovery snapshots, drift between snapshots, schema difference between two databases |
+| Mapping | tables and columns paired (suggested, also across renames), key columns, normalization (decimal scale, timestamp precision and time zone, trimming, case, empty equals NULL, Unicode, JSON key order), masked columns; versioned and approved before it runs |
+| Runs | preflight estimate, read-only consistent reads, key-by-key comparison in partitions by separate worker processes, live progress, cancel, resume after a lost worker |
+| Results | exact counts per class (identical, identical after normalization, modified, missing in source, missing in target, duplicate key, empty key …), differences page by page with the changed columns, review with a disposition and a comment, plain-language findings |
+| Reports | printable HTML report, CSV and JSON exports, sharing to a Team Workspace group |
+| Safety | read-only by construction and by session setting, production connections need confirmation and an administrator, masked values never shown, limits and a kill switch |
 
 <table>
 <tr>
-<td><img src="docs/images/infra.png" alt="Infrastructure Center: servers with CPU, memory and disk"></td>
-<td><img src="docs/images/ra_access.png" alt="Remote Access: who can reach which server"></td>
+<td><img src="docs/images/dbc_mapping.png" alt="Mapping: source and target columns paired"></td>
+<td><img src="docs/images/dbc_overview.png" alt="Overview: projects and recent runs"></td>
 </tr>
 <tr>
-<td><img src="docs/images/team_library.png" alt="Team Workspace library"></td>
-<td><img src="docs/images/logs.png" alt="Audit log"></td>
-</tr>
-<tr>
-<td><img src="docs/images/cfg_secrets.png" alt="Configuration: infrastructure secrets, status only"></td>
-<td><img src="docs/images/login.png" alt="Sign-in page"></td>
+<td><img src="docs/images/dbc_connections.png" alt="Connections"></td>
+<td><img src="docs/images/dbc_history.png" alt="History and reports"></td>
 </tr>
 </table>
 
-## What it does not include
+And everything the platform brings: sign-in with optional two-step verification, roles and audit log, Team Workspace, monitoring, configuration, backups, offline install and update.
 
-- Single sign-on (OIDC, SAML) or LDAP. Accounts are local; two-step sign-in is TOTP only.
-- A general permission matrix beyond the roles, group roles and Remote Access grants above.
-- A tamper-proof audit log. The hash chain shows that a row was changed, inserted or deleted, but someone with write access to the database could rebuild the chain; keep its head hash elsewhere or forward events to a separate log system.
-- Multi-host clustering. One host runs the stack; the optional hot standby runs on the same host.
+## Supported databases
 
-## Quick start (development)
-
-| OS | |
+| Engine | Status |
 |---|---|
-| Linux | `scripts/linux/dev-setup.sh` |
-| macOS | `scripts/macos/dev-setup.sh` |
-| Windows 10/11 | `.\scripts\windows\dev-setup.ps1` (Docker Desktop with WSL 2) |
+| PostgreSQL | supported, tested end to end against real PostgreSQL |
+| Oracle | experimental: the adapter exists and is unit-tested, but has not been run against a real Oracle database here, and its driver is not in the standard image |
+| MySQL / MariaDB, SQL Server, SQLite | not supported |
 
-Then open https://localhost. Without Docker, `bash testkit/stack.sh up` runs PostgreSQL, Redis, the backend and the Vite dev server on one machine, with simulated SSH servers and a desktop gateway stand-in ([docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)).
+## Not included yet
 
-## Installing on a server
+Migration scripts (bringing the target to the source), a general SQL query builder, recurring scheduled comparisons, and the engines listed as not supported. Details in [docs/PRODUCT.md](docs/PRODUCT.md).
 
-On a machine with internet access build one package; carry it to the server; run one command. The same command installs and updates, never deletes data volumes and never replaces the server's own secrets.
+## Quick start
 
-```bash
-./make-release.sh                                   # build machine
-sha256sum -c dbcompare-release_<version>.tar.gz.sha256 # server
-tar xzf dbcompare-release_<version>.tar.gz && cd dbcompare-release_<version>
-./install.sh --plan                                 # shows what it will do
-sudo ./install.sh --dir /opt/dbcompare --host <server-name-or-ip>
-```
+Development: `scripts/linux/dev-setup.sh` (or the macOS / Windows script), then https://localhost. Without Docker: `bash testkit/stack.sh up`, then `python3 testkit/e2e/dbcompare_seed.py` for two sample schemas with known differences. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-Everything else (requirements, updates, rollback, certificates, sizing) is in [docs/INSTALL.md](docs/INSTALL.md).
-
-## Making a product
-
-```bash
-git clone <db-compare repository> my-product && cd my-product
-python3 scripts/new-product.py --slug my-product --name "My" --accent "Product" --tagline "What it is for" --icon Rocket
-```
-
-`new-product.py` renames every identity token (containers, volumes, units, metrics, dashboards, the database, browser storage keys, the page title) and sets the brand. The product then adds its routers, a migration, and its tabs in `frontend-src/src/app/product.tsx`. Step by step in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#making-a-new-product).
+Server: build one package with `./make-release.sh`, carry it to the server, run `sudo ./install.sh --dir /opt/dbcompare --host <name>`. See [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Documentation
 
 | | |
 |---|---|
-| [User guide](docs/USER-GUIDE.md) | every platform tab, with screenshots |
-| [Installation](docs/INSTALL.md) | install, update, rollback, certificates, sizing |
-| [Configuration](docs/CONFIGURATION.md) | settings, secrets, environment variables |
-| [Architecture](docs/ARCHITECTURE.md) | services, request path, module catalog, [decision records](docs/adr/) |
-| [API](docs/API.md) | conventions and every route |
-| [Security model](docs/SECURITY-MODEL.md) | controls, where they live, what was verified |
-| [Threat model](docs/THREAT-MODEL.md) | assets, actors, threats and residual risk |
-| [Backup and recovery](docs/BACKUP-RECOVERY.md) | what is backed up, recovery scenarios, drills |
-| [Testing](docs/TESTING.md) | every suite and how to run it |
-| [Development](docs/DEVELOPMENT.md) | local setup, conventions, making a product |
-| [Troubleshooting](docs/TROUBLESHOOTING.md) | common problems and fixes |
+| [The product](docs/PRODUCT.md) | workflow, difference classes, safety, supported databases, what is not done |
+| [User guide](docs/USER-GUIDE.md) | the platform tabs |
+| [Installation](docs/INSTALL.md) · [Configuration](docs/CONFIGURATION.md) · [Backup and recovery](docs/BACKUP-RECOVERY.md) | operations |
+| [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Development](docs/DEVELOPMENT.md) · [Testing](docs/TESTING.md) | for contributors |
+| [Security model](docs/SECURITY-MODEL.md) · [Threat model](docs/THREAT-MODEL.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) | |
 | [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md) | |
-
-## Repository layout
-
-| Path | What lives there |
-|---|---|
-| `backend/` | FastAPI application (`app/`), tests, migrations, `schema.sql`, Dockerfile, pinned requirements |
-| `frontend-src/` | React + TypeScript + Vite sources |
-| `docker/` | compose file, nginx, monitoring and backup configuration, server-side helper scripts |
-| `tests/` | shell suites for the installer, export, backup and recovery tooling (simulated Docker daemon) |
-| `testkit/` | local stack, browser end-to-end checks, screenshot script |
-| `tools/` | `dockerhealth` (Go), load-test helpers |
-| `scripts/` | developer setup per OS, CI helpers, `new-product.py` |
-| `ci/`, `.gitlab-ci.yml`, `Jenkinsfile` | CI pipelines |
-| `docs/` | the documentation above |
 
 ## Status
 
-Tested in this repository: backend unit and integration tests against PostgreSQL and Redis, the browser end-to-end suite against the local stack, and the install, update and backup scripts against a simulated Docker daemon. Not yet verified: a full install on a real Docker or Podman host, Remote Access against real Windows machines, and load on production hardware. See [docs/TESTING.md](docs/TESTING.md).
+Tested here: the backend suite (including the comparison engine and read-only sessions) against PostgreSQL and Redis, the API and the browser workflow of Database Compare against two seeded PostgreSQL schemas, the platform's browser suite, and the install and update scripts against a simulated Docker daemon. Not yet verified: Oracle against a real database, a full install on a real Docker host.
