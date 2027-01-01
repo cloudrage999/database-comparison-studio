@@ -2,6 +2,11 @@
 
 All notable changes to DB Compare. Dates are release dates on `develop`. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased (2027-01-01)
+
+### Added
+- **File compare** (a section of its own, no project needed): two text files side by side with the lines aligned (Myers diff), the cursor's line, column and byte (counted from 1) and the selected bytes in hex, Alt + drag for a column block, only-differences view, previous / next difference, and the differences as CSV. Everything stays in the browser. From Market Simulator's Compare tab.
+
 ## Unreleased
 
 ### Added

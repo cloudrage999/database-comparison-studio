@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
-  Boxes, Cable, GitCompareArrows, History, LayoutDashboard, Network, ScanSearch, ShieldCheck, Wand2, Workflow,
+  Boxes, Cable, Columns2, GitCompareArrows, History, LayoutDashboard, Network, ScanSearch, ShieldCheck, Wand2, Workflow,
 } from 'lucide-react'
 import { SubTabs, type SubTab } from '@/components/ui/SubTabs'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
@@ -14,6 +14,7 @@ import { Overview } from './Overview'
 import { Connections } from './Connections'
 
 // Heavier workspaces are their own chunks, loaded on first use.
+const FileCompare = lazy(() => import('./FileCompare').then((m) => ({ default: m.FileCompare })))
 const SchemaExplorer = lazy(() => import('./SchemaExplorer').then((m) => ({ default: m.SchemaExplorer })))
 const MappingStudio = lazy(() => import('./MappingStudio').then((m) => ({ default: m.MappingStudio })))
 const QuickCompare = lazy(() => import('./QuickCompare').then((m) => ({ default: m.QuickCompare })))
@@ -55,6 +56,7 @@ export function DbCompareTab({ active = true }: { active?: boolean }) {
       badge: act ? <span className="rounded-full bg-blue-600 px-1.5 text-[10px] font-black text-white">{act}</span> : undefined },
     { id: 'results', label: 'Results', icon: Boxes },
     { id: 'history', label: 'History & reports', icon: History },
+    { id: 'files', label: 'File compare', icon: Columns2 },
     { id: 'admin', label: isAdmin ? 'Administration' : 'Limits & activity', icon: ShieldCheck },
   ]
   const tab = TAB_OF[sub] ?? sub
@@ -88,7 +90,8 @@ export function DbCompareTab({ active = true }: { active?: boolean }) {
                 action={<button type="button" onClick={() => go('projects')} className="rounded-xl bg-gradient-primary px-4 py-2 text-sm font-bold text-white shadow-glow">{list.length ? 'Open Projects' : 'New project'}</button>}>
               </Empty>
             </div>
-          ) : sub === 'quick' ? <QuickCompare project={project} projects={list} onPickProject={(id) => setProject(id)} />
+          ) : sub === 'files' ? <FileCompare />
+          : sub === 'quick' ? <QuickCompare project={project} projects={list} onPickProject={(id) => setProject(id)} />
           : tab === 'overview' ? (
             <div className="space-y-4">
               <Overview data={overview.data} loading={overview.isLoading} error={overview.error} project={project} projects={list} projectsLoading={projects.isLoading} />

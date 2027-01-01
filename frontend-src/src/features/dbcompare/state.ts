@@ -2,8 +2,8 @@
 // returns to the same place; workspaces hand off to each other through `go` (e.g. starting a run opens the monitor on it).
 import { create } from 'zustand'
 
-export type Sub = 'overview' | 'quick' | 'projects' | 'connections' | 'schema' | 'mapping' | 'compare' | 'monitor' | 'results' | 'history' | 'reports' | 'admin'
-export const SUBS: Sub[] = ['overview', 'quick', 'projects', 'connections', 'schema', 'mapping', 'compare', 'monitor', 'results', 'history', 'reports', 'admin']
+export type Sub = 'overview' | 'quick' | 'projects' | 'connections' | 'schema' | 'mapping' | 'compare' | 'monitor' | 'results' | 'history' | 'reports' | 'files' | 'admin'
+export const SUBS: Sub[] = ['overview', 'quick', 'projects', 'connections', 'schema', 'mapping', 'compare', 'monitor', 'results', 'history', 'reports', 'files', 'admin']
 
 interface Nav {
   sub: Sub; projectId: number | null; mappingId: number | null; runId: number | null; versionId: number | null
