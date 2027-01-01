@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazyLoad } from '@/lib/lazyLoad'
+import { Suspense, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Boxes, Cable, Columns2, GitCompareArrows, History, LayoutDashboard, Network, ScanSearch, ShieldCheck, Wand2, Workflow,
@@ -14,16 +15,16 @@ import { Overview } from './Overview'
 import { Connections } from './Connections'
 
 // Heavier workspaces are their own chunks, loaded on first use.
-const FileCompare = lazy(() => import('./FileCompare').then((m) => ({ default: m.FileCompare })))
-const SchemaExplorer = lazy(() => import('./SchemaExplorer').then((m) => ({ default: m.SchemaExplorer })))
-const MappingStudio = lazy(() => import('./MappingStudio').then((m) => ({ default: m.MappingStudio })))
-const QuickCompare = lazy(() => import('./QuickCompare').then((m) => ({ default: m.QuickCompare })))
-const ComparisonStudio = lazy(() => import('./ComparisonStudio').then((m) => ({ default: m.ComparisonStudio })))
-const ExecutionMonitor = lazy(() => import('./ExecutionMonitor').then((m) => ({ default: m.ExecutionMonitor })))
-const ResultsExplorer = lazy(() => import('./ResultsExplorer').then((m) => ({ default: m.ResultsExplorer })))
-const RunHistory = lazy(() => import('./RunHistory').then((m) => ({ default: m.RunHistory })))
-const Reports = lazy(() => import('./Reports').then((m) => ({ default: m.Reports })))
-const Administration = lazy(() => import('./Administration').then((m) => ({ default: m.Administration })))
+const FileCompare = lazyLoad(() => import('./FileCompare').then((m) => ({ default: m.FileCompare })))
+const SchemaExplorer = lazyLoad(() => import('./SchemaExplorer').then((m) => ({ default: m.SchemaExplorer })))
+const MappingStudio = lazyLoad(() => import('./MappingStudio').then((m) => ({ default: m.MappingStudio })))
+const QuickCompare = lazyLoad(() => import('./QuickCompare').then((m) => ({ default: m.QuickCompare })))
+const ComparisonStudio = lazyLoad(() => import('./ComparisonStudio').then((m) => ({ default: m.ComparisonStudio })))
+const ExecutionMonitor = lazyLoad(() => import('./ExecutionMonitor').then((m) => ({ default: m.ExecutionMonitor })))
+const ResultsExplorer = lazyLoad(() => import('./ResultsExplorer').then((m) => ({ default: m.ResultsExplorer })))
+const RunHistory = lazyLoad(() => import('./RunHistory').then((m) => ({ default: m.RunHistory })))
+const Reports = lazyLoad(() => import('./Reports').then((m) => ({ default: m.Reports })))
+const Administration = lazyLoad(() => import('./Administration').then((m) => ({ default: m.Administration })))
 
 const NEEDS_PROJECT: Sub[] = ['connections', 'schema', 'mapping', 'compare', 'monitor', 'results', 'history', 'reports']
 
