@@ -4,3 +4,4 @@
 suite dbc-seed         "$PY" testkit/e2e/dbcompare_seed.py
 suite dbc-api          "$PY" testkit/e2e/dbcompare_check.py
 suite dbc-quick-ui     python3 testkit/e2e/dbcompare_quick_ui.py
+suite file-compare   python3 testkit/e2e/file_compare_ui.py
