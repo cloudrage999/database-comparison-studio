@@ -4,6 +4,13 @@ All notable changes to DB Compare. Dates are release dates on `develop`. The for
 
 ## Unreleased
 
+### Added
+- GitHub Actions (`.github/`): CI on every push to `main` / `develop` and on pull requests (backend ruff and pytest with Redis; front end typecheck, lint, contrast checks and build; `bash -n` and shellcheck errors on every shell script; a vulnerability report of the Python and npm dependencies), a release workflow for `v*` tags (the same checks, then the source with the built front end and its SHA-256 on a GitHub release), Dependabot, issue templates and a pull request template.
+
+### Fixed
+- `ci/test-frontend.sh` typechecked nothing: `tsc --noEmit` on the root `tsconfig.json`, which only holds project references. It now checks `tsconfig.app.json`.
+- `testkit/env.sh` (and `testkit/e2e/product_suites.sh`) declare their shell, so shellcheck reads them.
+
 ### Added (DB Compare)
 - The Database Compare tab: projects, connections, schema discovery and differences, versioned mappings with normalization, read-only runs by worker processes, difference classes, review, HTML report, CSV and JSON exports. PostgreSQL supported; Oracle experimental.
 - Every PostgreSQL session of a comparison starts with `default_transaction_read_only = on`.

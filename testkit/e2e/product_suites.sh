@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # DB Compare's own suites (sourced by run_all.sh): a seeded pair of PostgreSQL schemas with known differences, the API end to
 # end (connections, discovery, mapping, runs, differences, reports), and the quick comparison in the browser.
 suite dbc-seed         "$PY" testkit/e2e/dbcompare_seed.py
